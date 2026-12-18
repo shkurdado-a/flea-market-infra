@@ -1,0 +1,6 @@
+apiVersion: v2
+name: flea-market
+description: Flea-market application - Laravel API, queue worker and Vue SPA
+type: application
+# Version of the chart itself; bump it when the templates change
+version: 0.1.0

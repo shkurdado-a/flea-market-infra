@@ -1,0 +1,91 @@
+# Backend web: FrankenPHP serving the Laravel API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app: app
+  template:
+    metadata:
+      labels:
+        app: app
+      annotations:
+        # Pods read the ConfigMap only at start: a changed checksum rolls them
+        checksum/config: {{ include (print $.Template.BasePath "/backend-config.yaml") . | sha256sum }}
+    spec:
+      {{- include "flea-market.backendPodSecurity" . | nindent 6 }}
+      terminationGracePeriodSeconds: {{ add .Values.shutdownDelaySeconds 30 }}
+      containers:
+        - name: app
+          image: {{ include "flea-market.backendImage" . }}
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          ports:
+            - containerPort: 8080
+          envFrom:
+            {{- include "flea-market.backendEnvFrom" . | nindent 12 }}
+          # Readiness: receive traffic only when the app answers.
+          # Liveness: restart the container when it stops answering.
+          readinessProbe:
+            httpGet: {path: /up, port: 8080}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /up, port: 8080}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.shutdownDelaySeconds }}
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: app
+  ports:
+    - port: 8080
+---
+# Queue worker: the backend image with another command. No Service: nothing calls it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.backend.workerReplicas }}
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/backend-config.yaml") . | sha256sum }}
+    spec:
+      {{- include "flea-market.backendPodSecurity" . | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ include "flea-market.backendImage" . }}
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          args: [php, artisan, queue:work, --tries=3, --max-time=3600]
+          envFrom:
+            {{- include "flea-market.backendEnvFrom" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false

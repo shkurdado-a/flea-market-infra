@@ -1,0 +1,17 @@
+# Local kind cluster. Images are built on this machine and loaded with
+# `kind load docker-image`, so they are never pulled from a registry.
+url:
+  scheme: http
+  host: localhost:8089
+
+backend:
+  image:
+    repository: flea-back
+    tag: local
+    pullPolicy: Never
+
+frontend:
+  image:
+    repository: flea-front
+    tag: local
+    pullPolicy: Never

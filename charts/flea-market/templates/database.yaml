@@ -1,21 +1,24 @@
-# PostgreSQL for dev: a single pod with a small persistent volume.
-# Staging and prod will use an operator with backups instead.
+{{- if .Values.database.enabled }}
+# Single-pod PostgreSQL with a persistent volume, for environments
+# that do not use an operator or an external database.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: db-data
-  namespace: flea-market
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
 spec:
   accessModes: [ReadWriteOnce]
   resources:
     requests:
-      storage: 1Gi
+      storage: {{ .Values.database.storage }}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: db
-  namespace: flea-market
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
 spec:
   replicas: 1
   # The volume can be attached to one pod only: stop the old pod first
@@ -32,19 +35,19 @@ spec:
       enableServiceLinks: false
       containers:
         - name: postgres
-          image: postgres:19-alpine
+          image: {{ .Values.database.image }}
           ports:
             - containerPort: 5432
           env:
             - name: POSTGRES_DB
-              valueFrom:
-                configMapKeyRef: {name: backend-config, key: DB_DATABASE}
+              value: {{ .Values.database.name | quote }}
             - name: POSTGRES_USER
-              valueFrom:
-                configMapKeyRef: {name: backend-config, key: DB_USERNAME}
+              value: {{ .Values.database.user | quote }}
             - name: POSTGRES_PASSWORD
               valueFrom:
-                secretKeyRef: {name: backend-secrets, key: DB_PASSWORD}
+                secretKeyRef:
+                  name: {{ .Values.backend.existingSecret }}
+                  key: DB_PASSWORD
           readinessProbe:
             exec:
               command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
@@ -64,9 +67,11 @@ apiVersion: v1
 kind: Service
 metadata:
   name: db
-  namespace: flea-market
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
 spec:
   selector:
     app: db
   ports:
     - port: 5432
+{{- end }}

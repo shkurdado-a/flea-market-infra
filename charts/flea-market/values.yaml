@@ -1,0 +1,59 @@
+# Defaults shared by every environment. Each environment overrides what
+# differs in environments/<name>/values.yaml.
+
+# Public address of the application, as typed in the browser.
+# host includes the port when it is not 80/443.
+url:
+  scheme: http
+  host: localhost
+
+backend:
+  image:
+    repository: ghcr.io/shkurdado-a/flea-market-back
+    tag: ""            # commit SHA; required
+    pullPolicy: IfNotPresent
+  replicas: 2
+  workerReplicas: 1
+  # Name of an existing Secret with APP_KEY and DB_PASSWORD
+  existingSecret: backend-secrets
+  # Extra non-secret environment variables for the backend
+  env: {}
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+
+frontend:
+  image:
+    repository: ghcr.io/shkurdado-a/flea-market-front
+    tag: ""            # commit SHA; required
+    pullPolicy: IfNotPresent
+  replicas: 2
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+ingress:
+  className: traefik
+  # Empty host matches any host name
+  host: ""
+
+# Seconds a pod keeps serving after it is told to stop, so the ingress
+# controller has time to take it out of rotation.
+shutdownDelaySeconds: 5
+
+database:
+  # In-cluster single-pod PostgreSQL; disable to use an external database
+  enabled: true
+  image: postgres:19-alpine
+  storage: 1Gi
+  host: db
+  port: 5432
+  name: flea
+  user: flea
+
+redis:
+  # In-cluster single-pod Redis without persistence
+  enabled: true
+  image: redis:8-alpine
+  host: redis
+  port: 6379

@@ -1,0 +1,29 @@
+# Database migrations as a Helm hook: after the first install (the database
+# of this chart must exist first) and before every upgrade (the schema is
+# ready before the new code starts). The previous Job is replaced each time.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  # Retries cover the case when the database is not ready yet
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      {{- include "flea-market.backendPodSecurity" . | nindent 6 }}
+      containers:
+        - name: migrate
+          image: {{ include "flea-market.backendImage" . }}
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          # args replaces the image CMD and keeps its ENTRYPOINT
+          args: [php, artisan, migrate, --force]
+          envFrom:
+            {{- include "flea-market.backendEnvFrom" . | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false

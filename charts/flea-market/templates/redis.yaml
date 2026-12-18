@@ -1,10 +1,12 @@
-# Redis for sessions, cache and the queue. No persistence in dev:
+{{- if .Values.redis.enabled }}
+# Redis for sessions, cache and the queue. No persistence:
 # a restart logs everyone out and drops queued jobs.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: redis
-  namespace: flea-market
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
 spec:
   replicas: 1
   selector:
@@ -18,7 +20,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: redis
-          image: redis:8-alpine
+          image: {{ .Values.redis.image }}
           ports:
             - containerPort: 6379
           readinessProbe:
@@ -33,9 +35,11 @@ apiVersion: v1
 kind: Service
 metadata:
   name: redis
-  namespace: flea-market
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
 spec:
   selector:
     app: redis
   ports:
     - port: 6379
+{{- end }}

@@ -1,0 +1,32 @@
+# Non-secret settings of the backend. APP_KEY and DB_PASSWORD come from the
+# Secret named in backend.existingSecret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
+data:
+  APP_NAME: Flea-market
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: {{ printf "%s://%s" .Values.url.scheme .Values.url.host | quote }}
+  SANCTUM_STATEFUL_DOMAINS: {{ .Values.url.host | quote }}
+  SESSION_SECURE_COOKIE: {{ eq .Values.url.scheme "https" | quote }}
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+  DB_CONNECTION: pgsql
+  DB_HOST: {{ .Values.database.host | quote }}
+  DB_PORT: {{ .Values.database.port | quote }}
+  DB_DATABASE: {{ .Values.database.name | quote }}
+  DB_USERNAME: {{ .Values.database.user | quote }}
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: {{ .Values.redis.host | quote }}
+  REDIS_PORT: {{ .Values.redis.port | quote }}
+  SESSION_DRIVER: redis
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: redis
+  MAIL_MAILER: log
+  {{- range $name, $value := .Values.backend.env }}
+  {{ $name }}: {{ $value | quote }}
+  {{- end }}
