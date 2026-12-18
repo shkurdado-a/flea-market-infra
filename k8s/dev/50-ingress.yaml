@@ -1,0 +1,24 @@
+# Single entry point, the same routing as the compose reverse proxy:
+# /api and /sanctum go to the backend, everything else to the SPA.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flea-market
+  namespace: flea-market
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: {name: app, port: {number: 8080}}
+          - path: /sanctum
+            pathType: Prefix
+            backend:
+              service: {name: app, port: {number: 8080}}
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: front, port: {number: 8080}}
