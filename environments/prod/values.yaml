@@ -15,4 +15,4 @@ backend:
 
 frontend:
   image:
-    tag: fbfd5f9b337fa31de3a2c157b4761253c757baa2
+    tag: 80fbc282ffa658c5a321c0e01604b4a12f7bd3ef
