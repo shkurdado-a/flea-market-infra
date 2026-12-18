@@ -1,0 +1,30 @@
+# The application itself: the Helm chart with the production values.
+# A deploy is a commit that changes the image tags in environments/prod/values.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: flea-market
+  namespace: argocd
+  finalizers:
+    # Deleting this Application also deletes what it deployed
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shkurdado-a/flea-market-infra.git
+    targetRevision: main
+    path: charts/flea-market
+    helm:
+      valueFiles:
+        - ../../environments/prod/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: flea-market
+  syncPolicy:
+    automated:
+      # prune: remove from the cluster what was removed from git
+      # selfHeal: undo manual changes made in the cluster
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,22 @@
+# The only manifest applied by hand, once per cluster:
+#   kubectl apply -f argocd/root.yaml
+# It tells Argo CD to manage every Application in argocd/apps, so adding
+# an application to the cluster is a commit, not a kubectl command.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shkurdado-a/flea-market-infra.git
+    targetRevision: main
+    path: argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
