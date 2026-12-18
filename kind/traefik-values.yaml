@@ -1,0 +1,12 @@
+# Values for the Traefik ingress controller in the local kind cluster.
+# Install: helm upgrade --install traefik traefik/traefik -n traefik --create-namespace -f kind/traefik-values.yaml
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    # Matches containerPort in kind/cluster.yaml, published on host port 8089
+    nodePort: 30080
+  websecure:
+    expose:
+      default: false

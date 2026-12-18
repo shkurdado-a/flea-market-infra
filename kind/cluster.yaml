@@ -1,0 +1,13 @@
+# Local dev cluster: one node running as a Docker container.
+# Create: kind create cluster --config kind/cluster.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: flea-market
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Host port 8089 -> NodePort 30080 of the ingress controller
+      - containerPort: 30080
+        hostPort: 8089
+        listenAddress: "127.0.0.1"
+        protocol: TCP
