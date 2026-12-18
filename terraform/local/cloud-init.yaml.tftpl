@@ -1,0 +1,27 @@
+#cloud-config
+# First-boot setup of the server: an admin user with key-only SSH, and k3s.
+
+hostname: ${hostname}
+
+users:
+  - name: ${ssh_user}
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+package_upgrade: true
+packages:
+  - qemu-guest-agent
+
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+  # k3s: single-node Kubernetes with Traefik and a storage provisioner built in.
+  # tls-san lets the API certificate be valid for the server address.
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=stable sh -s - server --tls-san ${ip_address}
