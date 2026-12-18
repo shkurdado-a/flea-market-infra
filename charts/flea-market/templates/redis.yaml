@@ -5,6 +5,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: redis
+  annotations:
+    # Argo CD applies lower waves first and waits until they are healthy
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     {{- include "flea-market.labels" . | nindent 4 }}
 spec:

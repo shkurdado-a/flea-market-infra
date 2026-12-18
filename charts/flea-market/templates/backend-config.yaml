@@ -4,6 +4,9 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: backend-config
+  annotations:
+    # Argo CD applies lower waves first and waits until they are healthy
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     {{- include "flea-market.labels" . | nindent 4 }}
 data:
