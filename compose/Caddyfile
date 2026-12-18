@@ -1,0 +1,12 @@
+# Single entry point: the browser sees the SPA and the API on one origin.
+:80 {
+	@backend path /api/* /sanctum/*
+
+	handle @backend {
+		reverse_proxy app:8080
+	}
+
+	handle {
+		reverse_proxy front:8080
+	}
+}

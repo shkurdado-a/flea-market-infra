@@ -1,0 +1,89 @@
+name: flea-market
+
+# Shared by every container built from the backend image:
+# one image, three roles (web, queue worker, migrations).
+x-backend: &backend
+    image: flea-back:local
+    build:
+        context: ../../flea-market-back
+        target: prod
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+        db:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+        migrate:
+            condition: service_completed_successfully
+
+services:
+    # The only service published to the host: routes by path to front or app.
+    proxy:
+        image: caddy:2-alpine
+        ports:
+            - "${PROXY_PORT:-8088}:80"
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+        restart: unless-stopped
+        depends_on:
+            app:
+                condition: service_healthy
+            front:
+                condition: service_healthy
+
+    front:
+        image: flea-front:local
+        build:
+            context: ../../flea-market-front
+        restart: unless-stopped
+
+    app:
+        <<: *backend
+
+    worker:
+        <<: *backend
+        command: php artisan queue:work --tries=3 --max-time=3600
+        healthcheck:
+            disable: true
+
+    # Runs once before app and worker start, then exits.
+    migrate:
+        <<: *backend
+        command: php artisan migrate --force
+        restart: "no"
+        healthcheck:
+            disable: true
+        depends_on:
+            db:
+                condition: service_healthy
+
+    db:
+        image: postgres:19-alpine
+        environment:
+            POSTGRES_DB: ${DB_DATABASE}
+            POSTGRES_USER: ${DB_USERNAME}
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+        volumes:
+            - pgdata:/var/lib/postgresql
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+    redis:
+        image: redis:8-alpine
+        volumes:
+            - redisdata:/data
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+volumes:
+    pgdata:
+    redisdata:
