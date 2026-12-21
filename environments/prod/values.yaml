@@ -23,3 +23,7 @@ database:
   host: db-rw
   cnpg:
     enabled: true
+    backup:
+      enabled: true
+      bucket: flea-market-db-backup-sdh122
+      endpoint: https://s3.eu-central-003.backblazeb2.com

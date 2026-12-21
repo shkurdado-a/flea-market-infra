@@ -63,6 +63,23 @@ database:
     resources:
       requests: {cpu: 100m, memory: 256Mi}
       limits: {memory: 512Mi}
+    # Backups to S3-compatible object storage; needs the Barman Cloud plugin
+    backup:
+      enabled: false
+      bucket: ""
+      endpoint: ""           # https://...
+      # Existing Secret with ACCESS_KEY_ID and SECRET_ACCESS_KEY
+      credentialsSecret: db-backup-credentials
+      # Folder of this database inside the bucket. A restored database must
+      # write to a new folder: change it together with restore.serverName.
+      serverName: db-1
+      schedule: "0 0 3 * * *"   # daily at 03:00 UTC
+      retention: 7d
+    # Create the database from a backup instead of an empty one.
+    # Used only when the database does not exist yet.
+    restore:
+      enabled: false
+      serverName: ""         # folder to restore from
 
 redis:
   # In-cluster single-pod Redis without persistence
