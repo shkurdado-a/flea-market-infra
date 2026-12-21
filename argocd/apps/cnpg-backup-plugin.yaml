@@ -1,0 +1,32 @@
+# Barman Cloud plugin for CloudNativePG: ships base backups and the write-ahead
+# log of a database to object storage, and restores from it.
+# It must live in the operator's namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cnpg-backup-plugin
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: plugin-barman-cloud
+    targetRevision: 0.9.0
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Needs the certificate types of cert-manager and the operator's namespace,
+    # so the first attempts on a fresh cluster may fail
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
