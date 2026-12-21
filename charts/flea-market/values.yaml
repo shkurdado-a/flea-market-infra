@@ -50,6 +50,19 @@ database:
   port: 5432
   name: flea
   user: flea
+  # PostgreSQL managed by the CloudNativePG operator instead of the single
+  # pod above. Set enabled: false above and host to <name>-rw.
+  cnpg:
+    enabled: false
+    name: db
+    instances: 1
+    image: ghcr.io/cloudnative-pg/postgresql:19-minimal-trixie
+    storage: 2Gi
+    # Existing basic-auth Secret; its password must equal DB_PASSWORD
+    credentialsSecret: db-credentials
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {memory: 512Mi}
 
 redis:
   # In-cluster single-pod Redis without persistence

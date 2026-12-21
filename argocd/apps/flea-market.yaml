@@ -26,5 +26,13 @@ spec:
       # selfHeal: undo manual changes made in the cluster
       prune: true
       selfHeal: true
+    # On a fresh cluster the database type appears only after its operator
+    # is installed, so the first attempts may fail
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
     syncOptions:
       - CreateNamespace=true

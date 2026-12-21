@@ -16,3 +16,10 @@ backend:
 frontend:
   image:
     tag: 80fbc282ffa658c5a321c0e01604b4a12f7bd3ef
+
+# PostgreSQL is run by the CloudNativePG operator
+database:
+  enabled: false
+  host: db-rw
+  cnpg:
+    enabled: true

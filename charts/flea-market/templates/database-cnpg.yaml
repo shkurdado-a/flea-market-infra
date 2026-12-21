@@ -1,0 +1,30 @@
+{{- if .Values.database.cnpg.enabled }}
+# PostgreSQL run by the CloudNativePG operator, which must be installed in
+# the cluster. The operator creates the pods, the volume and the services
+# <name>-rw (primary) and <name>-ro (replicas).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Values.database.cnpg.name }}
+  annotations:
+    # Argo CD applies lower waves first and waits until they are healthy
+    argocd.argoproj.io/sync-wave: "-1"
+    # The Cluster type may not exist yet on a fresh cluster
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  labels:
+    {{- include "flea-market.labels" . | nindent 4 }}
+spec:
+  instances: {{ .Values.database.cnpg.instances }}
+  imageName: {{ .Values.database.cnpg.image }}
+  storage:
+    size: {{ .Values.database.cnpg.storage }}
+  resources:
+    {{- toYaml .Values.database.cnpg.resources | nindent 4 }}
+  bootstrap:
+    initdb:
+      database: {{ .Values.database.name }}
+      owner: {{ .Values.database.user }}
+      secret:
+        # basic-auth Secret with the username and password of the owner
+        name: {{ .Values.database.cnpg.credentialsSecret }}
+{{- end }}
