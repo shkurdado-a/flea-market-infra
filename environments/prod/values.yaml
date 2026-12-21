@@ -11,7 +11,7 @@ ingress:
 # A deploy is a change of these two tags.
 backend:
   image:
-    tag: c90ccc25cbd9defa427fc3bd98b0308986029c1e
+    tag: bc1207a913acfd364797c72ea43ec1f948875144
 
 frontend:
   image:
