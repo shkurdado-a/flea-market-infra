@@ -59,6 +59,11 @@ resource "libvirt_volume" "system" {
       type = "qcow2"
     }
   }
+
+  # A new OS image means a new server, not a patched disk
+  lifecycle {
+    replace_triggered_by = [libvirt_volume.base]
+  }
 }
 
 # First-boot configuration, handed to the server as a small ISO
@@ -104,6 +109,11 @@ resource "libvirt_volume" "seed" {
 }
 
 resource "libvirt_domain" "server" {
+  # The server is rebuilt together with its system disk
+  lifecycle {
+    replace_triggered_by = [libvirt_volume.system]
+  }
+
   name        = var.name
   type        = "kvm"
   vcpu        = var.vcpu

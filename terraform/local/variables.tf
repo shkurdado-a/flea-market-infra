@@ -43,5 +43,5 @@ variable "ssh_public_key_path" {
 variable "base_image_url" {
   description = "Cloud image the server is created from"
   type        = string
-  default     = "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
+  default     = "https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img"
 }
