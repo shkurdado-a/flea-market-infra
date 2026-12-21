@@ -2,9 +2,11 @@
 # Cloudflare and forwards incoming requests to the ingress controller.
 # The tunnel itself and its routing are defined in terraform/cloudflare.
 #
-# Needs the tunnel token in a Secret, created once per cluster:
-#   terraform -chdir=terraform/cloudflare output -raw tunnel_token \
-#     | kubectl -n cloudflared create secret generic tunnel-token --from-file=token=/dev/stdin
+# The tunnel token comes from tunnel-token.sops.yaml next to this file.
+# After recreating the tunnel, re-encrypt it:
+#   sops set platform/cloudflared/tunnel-token.sops.yaml \
+#     '["spec"]["secretTemplates"][0]["stringData"]["token"]' \
+#     "$(terraform -chdir=terraform/cloudflare output -json tunnel_token)"
 apiVersion: v1
 kind: Namespace
 metadata:

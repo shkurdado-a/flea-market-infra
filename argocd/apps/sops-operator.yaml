@@ -1,0 +1,35 @@
+# sops-secrets-operator: decrypts SopsSecret objects from git into ordinary
+# Kubernetes Secrets. It needs the age private key in the Secret
+# sops/sops-age-key, which scripts/bootstrap.sh creates once per cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sops-operator
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://isindir.github.io/sops-secrets-operator/
+    chart: sops-secrets-operator
+    targetRevision: 0.30.2
+    helm:
+      valuesObject:
+        # Take over a Secret that already exists under the same name
+        # (one created by hand before, or restored from a backup)
+        defaultEnforceOwnership: true
+        secretsAsFiles:
+          - name: sops-age-key
+            mountPath: /etc/sops-age-key
+            secretName: sops-age-key
+        extraEnv:
+          - name: SOPS_AGE_KEY_FILE
+            value: /etc/sops-age-key/key
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

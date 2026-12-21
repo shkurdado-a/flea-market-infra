@@ -17,3 +17,11 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # The tunnel token is a SopsSecret; on a fresh cluster that type appears
+    # only after the operator is installed, so the first attempts may fail
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m

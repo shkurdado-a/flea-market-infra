@@ -1,0 +1,29 @@
+apiVersion: isindir.github.com/v1alpha3
+kind: SopsSecret
+metadata:
+    name: tunnel-token
+    namespace: cloudflared
+    annotations:
+        # The SopsSecret type may not exist yet on a fresh cluster
+        argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+    secretTemplates:
+        - name: tunnel-token
+          stringData:
+            token: ENC[AES256_GCM,data:RWElsgArdcaoXMAG1yBnEJ86B2F3zMDZXsorQUJZmTefEvwVaiicP6j1265KlVIpolZ4sy2YTMsgUMqvJpIOak5g/fSUwg6WsnDsbHsaPVeV61uVpIPUBmhunh7YgO9dmTM6G9cDpuDyXADfD3Tm+K3CwAbc8wUwrtYq+7eouWYPzYmKmdMOw1lJ5rRTkhLInwP2MOBKg5xbScI2p22R4fY97mVrneGjWI+DuRHoKNz0cA+eL7CfVt+UgIMgomPFdV5NpodZEF+ujWxEnSbQw6VreaNH6/tR2Sn7qp0FnKsV1CMk8pp1wgt8fpiy35I1,iv:QnIuH06qTCudZ3vBlZvnntaWxw974tBMJPhGluja+EI=,tag:OePEBQhN9MMXMN62dar0bg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBobzd6Tm9PQUZWdVFhQ2JQ
+            R2psU0lVVDF6SDJ3bTMrTldPbDhBTVlqUFFNCmloMnFaQXQ3MFlOVHFTby9IRFUr
+            Vmhkc3RIY1packdIazV5Z2lMNHFkenMKLS0tIHJtR3N1clhPOXN6WFF5RWxMVjJM
+            UTh0QUQycGZncVoxeVBkUXJhS1JPRlkKNHG88VpHxB9owaEnu4qzcTmbeq3hTJ8G
+            9Fxr6ZjZtUKV5qA8j/MbqzU42o/NwBYSgLfVZB9DdTUeA/Xo5T3Efw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age15wmm2rs4vvthhvdstdhk5pm7c70apl637kanakrleygyef5njdlqjc9s0s
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-21T07:55:36Z"
+    mac: ENC[AES256_GCM,data:fofbD9xR9PaIru35P04L7rRt8AjbI6sj/KOYfJtFA+YX30DJVSY0mUMYkfit2CJ2oYugsjLy4mOdCglbb5uEqoQajn/VG70I2Pvu5BGxid+T65i6LfFEOpHPLPanfAmBHRnRfWZCVcsracifwnHxlmCaX05kH6wejr4kD7cYFeg=,iv:2mk1BxEbAoYn2rsT7uVjz1fRFN5Py/i1MEiWGn4q0yA=,tag:Ri1rDsCXQcq6lfN+aIZ9yA==,type:str]
+    mac_only_encrypted: true
+    version: 3.13.3
