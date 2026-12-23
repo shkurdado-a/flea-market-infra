@@ -1,0 +1,39 @@
+# kube-state-metrics: turns the state of Kubernetes objects into metrics
+# (restarts of a pod, ready replicas of a deployment, failed jobs).
+# Alloy reads them and sends them on.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-state-metrics
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-state-metrics
+    targetRevision: 9.2.0
+    helm:
+      valuesObject:
+        # Alloy looks for the service under this exact name
+        fullnameOverride: kube-state-metrics
+        # Only the object types the alerts and dashboards use
+        collectors:
+          - pods
+          - deployments
+          - jobs
+          - persistentvolumeclaims
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

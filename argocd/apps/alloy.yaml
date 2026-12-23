@@ -1,0 +1,72 @@
+# Grafana Alloy: the collector. Gathers metrics and logs inside the cluster
+# and sends them to Grafana Cloud. What it collects is described in
+# platform/monitoring/alloy-config.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alloy
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: alloy
+    targetRevision: 1.17.0
+    helm:
+      valuesObject:
+        # No custom resource types of Alloy are used
+        crds:
+          create: false
+        alloy:
+          # The configuration and the credentials come from the monitoring app
+          configMap:
+            create: false
+            name: alloy-config
+            key: config.alloy
+          envFrom:
+            - secretRef:
+                name: grafana-cloud
+          # Do not send usage statistics to Grafana Labs
+          enableReporting: false
+          # The host's own files, read-only, for the server metrics
+          mounts:
+            extra:
+              - name: host-proc
+                mountPath: /host/proc
+                readOnly: true
+              - name: host-sys
+                mountPath: /host/sys
+                readOnly: true
+              - name: host-root
+                mountPath: /host/root
+                readOnly: true
+                mountPropagation: HostToContainer
+          resources:
+            requests:
+              cpu: 50m
+              memory: 200Mi
+            limits:
+              memory: 500Mi
+        controller:
+          # One collector per server
+          type: daemonset
+          volumes:
+            extra:
+              - name: host-proc
+                hostPath:
+                  path: /proc
+              - name: host-sys
+                hostPath:
+                  path: /sys
+              - name: host-root
+                hostPath:
+                  path: /
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,195 @@
+# What Alloy collects and where it sends it.
+# Read top to bottom: destinations first, then one block per source.
+# Alloy reloads this file by itself after a change, no restart needed.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy-config
+  namespace: monitoring
+data:
+  config.alloy: |
+    // ---------------------------------------------------------------- where to
+    // Metrics go to Prometheus in Grafana Cloud, logs go to Loki.
+    // The user ids and the token come from the Secret grafana-cloud.
+
+    prometheus.remote_write "grafana_cloud" {
+      endpoint {
+        url = "https://prometheus-prod-39-prod-eu-north-0.grafana.net/api/prom/push"
+
+        basic_auth {
+          username = sys.env("PROM_USER")
+          password = sys.env("TOKEN")
+        }
+      }
+
+      external_labels = {cluster = "prod"}
+    }
+
+    loki.write "grafana_cloud" {
+      endpoint {
+        url = "https://logs-prod-025.grafana.net/loki/api/v1/push"
+
+        basic_auth {
+          username = sys.env("LOKI_USER")
+          password = sys.env("TOKEN")
+        }
+      }
+
+      external_labels = {cluster = "prod"}
+    }
+
+    // The free plan stores a limited number of series, so every metric passes
+    // through this filter and only the listed names are kept.
+    prometheus.relabel "keep_useful" {
+      forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+
+      rule {
+        source_labels = ["__name__"]
+        regex         = "up|probe_success|probe_duration_seconds|probe_http_status_code|probe_ssl_earliest_cert_expiry|node_cpu_seconds_total|node_load1|node_memory_MemTotal_bytes|node_memory_MemAvailable_bytes|node_filesystem_size_bytes|node_filesystem_avail_bytes|node_network_receive_bytes_total|node_network_transmit_bytes_total|node_boot_time_seconds|container_cpu_usage_seconds_total|container_memory_working_set_bytes|kube_pod_info|kube_pod_status_phase|kube_pod_container_status_restarts_total|kube_pod_container_status_waiting_reason|kube_pod_container_status_last_terminated_reason|kube_pod_container_status_last_terminated_exitcode|kube_pod_container_resource_limits|kube_deployment_spec_replicas|kube_deployment_status_replicas_available|kube_job_status_failed|kube_persistentvolumeclaim_resource_requests_storage_bytes|cnpg_collector_up|cnpg_backends_total|cnpg_pg_database_size_bytes|cnpg_pg_stat_archiver_failed_count|cnpg_pg_stat_archiver_seconds_since_last_archival|cnpg_collector_pg_wal_archive_status|barman_cloud_cloudnative_pg_io_last_available_backup_timestamp|barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp"
+        action        = "keep"
+      }
+    }
+
+    // ---------------------------------------------------------------- the site
+    // Opens the public address every 30 seconds, the way a visitor would:
+    // through Cloudflare, the tunnel, the ingress and the frontend.
+
+    prometheus.exporter.blackbox "site" {
+      config = "{ modules: { http_2xx: { prober: http, timeout: 10s } } }"
+
+      target {
+        name    = "site"
+        address = "https://gofly.click"
+        module  = "http_2xx"
+      }
+    }
+
+    prometheus.scrape "site" {
+      targets         = prometheus.exporter.blackbox.site.targets
+      job_name        = "site"
+      scrape_interval = "30s"
+      forward_to      = [prometheus.relabel.keep_useful.receiver]
+    }
+
+    // -------------------------------------------------------------- the server
+    // Processor, memory, disk and network of the machine itself.
+    // The host's /proc, /sys and / are mounted into the pod under /host.
+
+    prometheus.exporter.unix "server" {
+      procfs_path = "/host/proc"
+      sysfs_path  = "/host/sys"
+      rootfs_path = "/host/root"
+
+      filesystem {
+        // Only real disks: skip the virtual and per-container mounts
+        fs_types_exclude     = "^(tmpfs|devtmpfs|overlay|squashfs|proc|sysfs|cgroup2?|nsfs|shm|autofs|bpf|debugfs|tracefs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|devpts|binfmt_misc|ramfs|efivarfs)$"
+        mount_points_exclude = "^/(dev|proc|sys|run|var/lib/kubelet|var/lib/rancher)($|/)"
+      }
+    }
+
+    prometheus.scrape "server" {
+      targets    = prometheus.exporter.unix.server.targets
+      job_name   = "server"
+      forward_to = [prometheus.relabel.keep_useful.receiver]
+    }
+
+    // ---------------------------------------------------------- the containers
+    // Processor and memory of every container, from the kubelet.
+
+    discovery.kubernetes "nodes" {
+      role = "node"
+    }
+
+    prometheus.scrape "containers" {
+      targets           = discovery.kubernetes.nodes.targets
+      job_name          = "containers"
+      scheme            = "https"
+      metrics_path      = "/metrics/cadvisor"
+      bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+      forward_to        = [prometheus.relabel.keep_useful.receiver]
+
+      tls_config {
+        insecure_skip_verify = true
+      }
+    }
+
+    // ------------------------------------------------------ Kubernetes objects
+    // kube-state-metrics turns the state of pods, deployments and jobs into
+    // numbers: how many restarts, how many replicas are ready, and so on.
+
+    prometheus.scrape "kubernetes" {
+      targets    = [{"__address__" = "kube-state-metrics.monitoring.svc:8080"}]
+      job_name   = "kubernetes"
+      forward_to = [prometheus.relabel.keep_useful.receiver]
+    }
+
+    // ------------------------------------------------------------ the database
+    // CloudNativePG pods publish their own metrics, the backup plugin included.
+
+    discovery.kubernetes "pods" {
+      role = "pod"
+    }
+
+    discovery.relabel "database" {
+      targets = discovery.kubernetes.pods.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_cnpg_io_cluster"]
+        regex         = ".+"
+        action        = "keep"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_port_name"]
+        regex         = "metrics"
+        action        = "keep"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+    }
+
+    prometheus.scrape "database" {
+      targets    = discovery.relabel.database.output
+      job_name   = "database"
+      forward_to = [prometheus.relabel.keep_useful.receiver]
+    }
+
+    // -------------------------------------------------------------------- logs
+    // The output of every container, labelled with where it came from.
+
+    discovery.relabel "logs" {
+      targets = discovery.kubernetes.pods.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "container"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        target_label  = "app"
+      }
+    }
+
+    loki.source.kubernetes "pods" {
+      targets    = discovery.relabel.logs.output
+      forward_to = [loki.write.grafana_cloud.receiver]
+    }

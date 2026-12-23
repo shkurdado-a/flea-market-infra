@@ -1,0 +1,30 @@
+# Settings of the monitoring stack: the Alloy configuration and the
+# Grafana Cloud credentials. The programs themselves are separate applications.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shkurdado-a/flea-market-infra.git
+    targetRevision: main
+    path: platform/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The credentials are a SopsSecret; on a fresh cluster that type appears
+    # only after the operator is installed, so the first attempts may fail
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,32 @@
+apiVersion: isindir.github.com/v1alpha3
+kind: SopsSecret
+metadata:
+    name: grafana-cloud
+    namespace: monitoring
+    annotations:
+        # The SopsSecret type may not exist yet on a fresh cluster
+        argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+    secretTemplates:
+        # Read by Alloy as environment variables
+        - name: grafana-cloud
+          stringData:
+            PROM_USER: ENC[AES256_GCM,data:wmigVKFP3g==,iv:JcQRB10FMg00jdgn1fTbe2kUkr6Qe/bBQeDn2mnPD5M=,tag:FrWC4dInKN+HgAD0sldMqw==,type:str]
+            LOKI_USER: ENC[AES256_GCM,data:WKAzi1/74w==,iv:/zPgEmibLL+tZwqOja7aMm8Z//20a1VVIUk45Ngvx0s=,tag:SycJuiOw5bDwmyu6G4QprQ==,type:str]
+            TOKEN: ENC[AES256_GCM,data:Cy1pvMghHntHv+vkpfu1Oo4FguYtysBw5hqQKm+v8Q9aQGaTmjJL7rkd7s58YrQY2/xVK908nAFkF784v9hKRmCoT2hYdJQTCv46ZVdqZeU+RmGOUpk67gS/CUeMaJHUDvBttHQSuGAi+iMvL0ovXD7ofbMWa2jCDnavMrAat7L/fBXeDKDrzw==,iv:XKA3RdOI43msqWZ2K658fJ1EVDNycC1yHI1Jx5G7zXA=,tag:ibjZuttROrqKcD7x1Rksig==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBEODdlMkpPZVMwV0FkQ0tm
+            eVh1N21hNHFaKytzbXl6Sk5iSktjbXhGVVhJCjZwaHJGVWJKemhsWlc2dzhId2xo
+            Z0VmcFlYTmVPWGRnME45TGQ5c0NrVDgKLS0tIEFVVm1Rc3d1akw1Ri9rTFp2bzlz
+            TE00YkpyMlV4cERTK3NualBmbks3dzQK+NLo2roir6lmAcGLRAoGKin4m2TxO8AE
+            JQ7Z0SKnynO3K1YAUn2RC54LlX0mkx5CXVdVfOJtd/yuEyaF9q1HRA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age15wmm2rs4vvthhvdstdhk5pm7c70apl637kanakrleygyef5njdlqjc9s0s
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-23T07:16:05Z"
+    mac: ENC[AES256_GCM,data:rSWNxnU9ZZTgk2RKjun9FMyvhWJ0fhv/0lvttRoir1u325tL1PkvXcJFjLiO9PixFH8wB6tv8tKYDKHUnZu4APu2ur1nIRK0kZGmLqgV7h+QnDbHWiXfUglx1/f8cUhli0Kiob43GOcCjYCyY/dExoqIgH+m4GBdFEGL+megY+c=,iv:+eAvo2h/70Tp679C5KZ1cP3dGPVdFwDXoGEFZdVNk/Q=,tag:kYpEtVa3SIALTV4zyVSEtg==,type:str]
+    mac_only_encrypted: true
+    version: 3.13.3
